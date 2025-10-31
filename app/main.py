@@ -4,8 +4,10 @@ from fastapi import FastAPI, Depends, HTTPException, status
 from sqlalchemy.ext.asyncio import AsyncSession
 from .db import engine, Base, get_session
 from . import models, crud, schemas
+from .auth import router as auth_router, get_current_user
 
 app = FastAPI(title="Cloud Employee API")
+app.include_router(auth_router)
 
 @app.on_event("startup")
 async def startup():
@@ -18,7 +20,11 @@ def read_root():
     return {"message": "Hello from Kaustuv’s FastAPI backend!"}
 
 @app.post("/employees", response_model=schemas.EmployeeOut, status_code=status.HTTP_201_CREATED)
-async def create_employee_endpoint(payload: schemas.EmployeeCreate, db: AsyncSession = Depends(get_session)):
+async def create_employee_endpoint(
+    payload: schemas.EmployeeCreate,
+    db: AsyncSession = Depends(get_session),
+    current_user: dict = Depends(get_current_user)
+):
     try:
         emp = await crud.create_employee(db, payload)
         return emp
